@@ -1,32 +1,47 @@
-# win2000-recomp
+# Windows 2000 — Static Recompilation
 
-Windows 2000's own userland, statically recompiled with
-[pcrecomp](https://github.com/sp00nznet/pcrecomp) and run on a modern
-Windows host, with no emulator.
+Static recompilation of **Windows 2000 Professional**'s own userland
+(Microsoft, 2000; Service Pack 4), from the files on its CD to native C: its
+ntdll, kernel32, user32, gdi32, shell32 and explorer, with the accessories,
+Control Panel and cmd on top. It runs boxed on Windows 11, in a window of its
+own, and the same lifted C builds as Linux programs (i386, x86-64 and arm64),
+with no Wine. Only the kernel boundary is replaced: system calls, csrss and
+win32k are answered by pcrecomp's runtime. There is no emulator, and no
+original Windows 2000 binary ever runs natively.
 
-**This repository contains no Windows code or data.** Each user lifts
-their own copy of Windows 2000; everything that comes from it (the extracted
-files, catalogs and lifted C) goes into the gitignored `work/` and `src/gen/`.
+Built on the [pcrecomp](https://github.com/sp00nznet/pcrecomp) toolchain, on
+its `main` branch, and following its house style.
+[win95](https://github.com/sp00nznet/win95),
+[win98](https://github.com/sp00nznet/win98),
+[winnt4](https://github.com/sp00nznet/winnt4) and
+[winxp](https://github.com/sp00nznet/winxp) do the same for their versions of
+Windows.
 
 ![Windows 2000 running as a recompiled program, on Windows 11 and on Linux](docs/img/hero.gif)
-
-| | |
-|---|---|
-| ![Start menu](docs/img/startmenu.png) | ![Start → Run → Minesweeper](docs/img/run_winmine.png) |
-| Explorer's Start menu (Win11 host) | Start → Run → Minesweeper |
-| ![Folder window on C:](docs/img/folder_c.png) | ![Control Panel](docs/img/control_panel.png) |
-| My Computer → C: (the sandbox root) | Control Panel |
-| ![Start menu on Linux](docs/img/linux_startmenu.png) | ![Notepad on Linux](docs/img/linux_notepad.png) |
-| The same explorer on Linux (X11, no Wine) | Notepad launched from the Linux Start menu |
-
-How it works: [docs/architecture.md](docs/architecture.md).
 
 ## Getting Started
 
 You need **your own Windows 2000 CD**: an image (`.iso`) of Windows 2000
 Professional with Service Pack 4, or the CD itself. Nothing from Windows is in
 this repository or downloaded for you; everything is extracted, lifted and
-built on your machine from your copy.
+built on your machine from your copy, into the gitignored `work/` and
+`src/gen/`.
+
+### The installer
+
+1. Download `Windows2000-Recomp-Installer-windows-x64.exe` from the
+   **[latest release](https://github.com/sp00nznet/win2000/releases)**.
+2. Open it and point it at the folder holding your CD image
+   (**Choose folder…**).
+3. Press **Build**, and when it's done, **Play**.
+
+The first build takes about 2 hours and 22 GB; leave 25 GB free. Python, Git,
+7-Zip and the Visual Studio Build Tools (about 3 GB) are installed if they
+are missing; Windows asks for permission once. The installer isn't signed
+yet, so SmartScreen asks first (**More info**, then **Run anyway**). It
+builds the Windows host; Linux is the setup scripts' route, below.
+
+### The setup scripts
 
 1. Download this repository (the green **Code** button, then **Download ZIP**)
    and unzip it, or `git clone` it, into a folder with no spaces in its path
@@ -76,45 +91,7 @@ explorer with the same byte-identical shots. Speed and 16 KB-page kernels
 (Raspberry Pi 5, Asahi) are untested. A macOS host (Apple silicon) is planned in
 docs/a64.md, not built.
 
-## Status
-
-**Windows 2000 on Linux: done.** Its own explorer, statically lifted, runs on Debian as an
-i386 Linux process in a live X11 window (no Wine, no emulator): the desktop with its icons, the
-taskbar, the Start menu by mouse with its submenus, and Start -> Programs -> Accessories ->
-Notepad, Calculator or Paint (or Run) starting the lifted program inside the same screen with its
-taskbar button and icon; a click on that button minimizes and restores it. Known gaps: a child's
-caption does not grey while the shell has the foreground, named kernel objects are per process,
-DIB sections write back on GdiFlush only, one clip rectangle per DC, no sound.
-Details: [docs/linux.md](docs/linux.md).
-
-**64-bit hosts: x86-64 done, arm64 under qemu.** The same explorer, Start -> Run -> winmine and cmd
-run as native x86-64 Linux programs, and as arm64 programs under qemu-aarch64 (no arm64 hardware
-tested yet), with no re-lift: [docs/a64.md](docs/a64.md).
-
-**Windows 2000 on Windows 11: done.** Stages 1-3 and explorer run lifted on native32, boxed
-(registry box, drive sandbox). Known gaps: ole32's DllMain runs twice on the Windows host
-(docs/findings.md, last section), charmap lists the host's fonts, trackbar backgrounds in Mouse/
-Keyboard, Clipboard (NetDDE), console windows.
-
-| Stage | What | State |
-|---|---|---|
-| 1 | Stock accessories lifted on native32 against the host's DLLs | winmine, sol, freecell, notepad and calc run |
-| 2 | Win2000's own ntdll + kernel32 + msvcrt lifted and started by ntdll's own LdrInitializeThunk; `int 2Eh` and csrss's LPC port are the only boundary; cmd.exe on top | cmd.exe runs on Pro SP4, Server SP4 and build 2163: ver, echo, cd, dir, if, for, set, exit N |
-| 2L | Stage 2 on Linux: the same lifted C as an i386 ELF, NT services answered on POSIX (no Wine, no emulator; [docs/linux.md](docs/linux.md)) | cmd.exe on Debian 13: `cmd /c ver` and the piped session, same output as on Windows |
-| 3L | Stage 3 on Linux: winmine on its own lifted user32 + gdi32, win32k answered in software (pcrecomp w32kposix.c), PNG shots, scripted input on a virtual clock ([docs/linux.md](docs/linux.md)) | winmine on Debian 13: start, click, Intermediate, Custom 20x30 pixel-identical to the Windows build's client area |
-| 64 | Stages 2L-4L and explorer as 64-bit hosts (`--arch x86_64` / `aarch64`; [docs/a64.md](docs/a64.md)) | x86-64 Debian 13: cmd, winmine (shots byte-identical to i386) and explorer with Run -> winmine; arm64 the same under qemu-aarch64 (not real hardware) |
-| 4L | Stage 4 on Linux: calc, notepad, sol, freecell (cards.dll) on the same software win32k, and a live X11 window with real mouse and keyboard (`--live`; [docs/linux.md](docs/linux.md)) | sol 1 of 224,640 pixels from the Windows build; calc differs only in ClearType glyphs; sol dragged and notepad typed into live under Xvfb |
-| 3 | user32/gdi32 lifted, win32k calls shimmed | winmine, notepad and calc on their own lifted user32 + gdi32 (`build/nt<app>.exe`), pixel-identical to stage 1 in every `tools/interact.py` state: winmine started, clicked, resized, its Custom dialog driven and its menu open; notepad started and typed into; calc started and 12+3= pressed. Sent messages arrive through ntdll's KiUserCallbackDispatcher and user32's own `__fn*` routines. sol and freecell on it too (table identical; no cards on either build while the session screen is 480 wide). All five accessories pixel-identical on lifted gdi32; packager too. mspaint and wordpad (MFC, RichEdit) pixel-identical too |
-
-Regression: `py -3 tools/interact.py` drives the accessories and fails when a lifted build's
-shot differs from its stage 1 build's (always) or from its approved golden for this display
-(screen size and DPI, e.g. `1804x972@192`: shots/golden/<display>, hashes under that key in
-tools/golden.json). With no goldens for the display it prints "SKIP: no golden for this display"
-and fails only with `--strict`. After a deliberate change, or on a new display, check the new
-shots by eye and against stage 1, then `py -3 tools/interact.py --approve [app ...]` and commit
-tools/golden.json.
-
-## Building by hand
+### Building by hand
 
 `Setup.cmd` does all of this; `tools/setup.ps1` is the whole order, command
 for command (extract `I386`, expand into `work/sys`, rebase into
@@ -149,7 +126,7 @@ which `tools/*`, `tools/lift.py` and the CMake build all take, or
    py -3 tools\hiddenrun.py --secs 7 --shot 5 --out shots\winmine -- build\winmine.exe --mute
    ```
 
-### Stage 2: cmd.exe on its own kernel32 and ntdll
+#### Stage 2: cmd.exe on its own kernel32 and ntdll
 
 Also expand `CMD.EX_`, `KERNEL32.DL_`, `NTDLL.DLL`, `MSVCRT.DLL` and the NLS
 files (`C_1252.NL_ C_437.NL_ L_INTL.NL_ UNICODE.NL_ LOCALE.NL_ CTYPE.NL_
@@ -184,6 +161,72 @@ at a host fault address.
 `build\<app>.exe --headless --mute` runs it on its own hidden desktop
 without the harness. Arguments after `--` become the guest's command line.
 
+## Status
+
+**v0.1.0, alpha. Done on both hosts,** Windows 11 and Linux, with no
+emulator; [docs/findings.md](docs/findings.md) is the log of each wall and its
+fix, and [ROADMAP.md](ROADMAP.md) what comes next.
+
+**Windows 2000 on Linux: done.** Its own explorer, statically lifted, runs on Debian as an
+i386 Linux process in a live X11 window (no Wine, no emulator): the desktop with its icons, the
+taskbar, the Start menu by mouse with its submenus, and Start -> Programs -> Accessories ->
+Notepad, Calculator or Paint (or Run) starting the lifted program inside the same screen with its
+taskbar button and icon; a click on that button minimizes and restores it. Known gaps: a child's
+caption does not gray while the shell has the foreground, named kernel objects are per process,
+DIB sections write back on GdiFlush only, one clip rectangle per DC, no sound.
+Details: [docs/linux.md](docs/linux.md).
+
+**64-bit hosts: x86-64 done, arm64 under qemu.** The same explorer, Start -> Run -> winmine and cmd
+run as native x86-64 Linux programs, and as arm64 programs under qemu-aarch64 (no arm64 hardware
+tested yet), with no re-lift: [docs/a64.md](docs/a64.md).
+
+**Windows 2000 on Windows 11: done.** Stages 1-3 and explorer run lifted on native32, boxed
+(registry box, drive sandbox). Known gaps: ole32's DllMain runs twice on the Windows host
+(docs/findings.md, last section), charmap lists the host's fonts, trackbar backgrounds in Mouse/
+Keyboard, Clipboard (NetDDE), console windows.
+
+| Stage | What | State |
+|---|---|---|
+| 1 | Stock accessories lifted on native32 against the host's DLLs | winmine, sol, freecell, notepad and calc run |
+| 2 | Win2000's own ntdll + kernel32 + msvcrt lifted and started by ntdll's own LdrInitializeThunk; `int 2Eh` and csrss's LPC port are the only boundary; cmd.exe on top | cmd.exe runs on Pro SP4, Server SP4 and build 2163: ver, echo, cd, dir, if, for, set, exit N |
+| 2L | Stage 2 on Linux: the same lifted C as an i386 ELF, NT services answered on POSIX (no Wine, no emulator; [docs/linux.md](docs/linux.md)) | cmd.exe on Debian 13: `cmd /c ver` and the piped session, same output as on Windows |
+| 3L | Stage 3 on Linux: winmine on its own lifted user32 + gdi32, win32k answered in software (pcrecomp w32kposix.c), PNG shots, scripted input on a virtual clock ([docs/linux.md](docs/linux.md)) | winmine on Debian 13: start, click, Intermediate, Custom 20x30 pixel-identical to the Windows build's client area |
+| 64 | Stages 2L-4L and explorer as 64-bit hosts (`--arch x86_64` / `aarch64`; [docs/a64.md](docs/a64.md)) | x86-64 Debian 13: cmd, winmine (shots byte-identical to i386) and explorer with Run -> winmine; arm64 the same under qemu-aarch64 (not real hardware) |
+| 4L | Stage 4 on Linux: calc, notepad, sol, freecell (cards.dll) on the same software win32k, and a live X11 window with real mouse and keyboard (`--live`; [docs/linux.md](docs/linux.md)) | sol 1 of 224,640 pixels from the Windows build; calc differs only in ClearType glyphs; sol dragged and notepad typed into live under Xvfb |
+| 3 | user32/gdi32 lifted, win32k calls shimmed | winmine, notepad and calc on their own lifted user32 + gdi32 (`build/nt<app>.exe`), pixel-identical to stage 1 in every `tools/interact.py` state: winmine started, clicked, resized, its Custom dialog driven and its menu open; notepad started and typed into; calc started and 12+3= pressed. Sent messages arrive through ntdll's KiUserCallbackDispatcher and user32's own `__fn*` routines. sol and freecell on it too (table identical; no cards on either build while the session screen is 480 wide). All five accessories pixel-identical on lifted gdi32; packager too. mspaint and wordpad (MFC, RichEdit) pixel-identical too |
+
+Regression: `py -3 tools/interact.py` drives the accessories and fails when a lifted build's
+shot differs from its stage 1 build's (always) or from its approved golden for this display
+(screen size and DPI, e.g. `1804x972@192`: shots/golden/<display>, hashes under that key in
+tools/golden.json). With no goldens for the display it prints "SKIP: no golden for this display"
+and fails only with `--strict`. After a deliberate change, or on a new display, check the new
+shots by eye and against stage 1, then `py -3 tools/interact.py --approve [app ...]` and commit
+tools/golden.json.
+
+## Screenshots
+
+Every shot is from a run of the lifted programs: on Windows 11, on a private
+desktop; on Linux, in an X11 window.
+
+| | |
+|---|---|
+| ![Start menu](docs/img/startmenu.png) | ![Start → Run → Minesweeper](docs/img/run_winmine.png) |
+| Explorer's Start menu (Win11 host) | Start → Run → Minesweeper |
+| ![Folder window on C:](docs/img/folder_c.png) | ![Control Panel](docs/img/control_panel.png) |
+| My Computer → C: (the sandbox root) | Control Panel |
+| ![Start menu on Linux](docs/img/linux_startmenu.png) | ![Notepad on Linux](docs/img/linux_notepad.png) |
+| The same explorer on Linux (X11, no Wine) | Notepad launched from the Linux Start menu |
+
+## Documentation
+
+- [docs/architecture.md](docs/architecture.md): how it works: the NT boundary, a win32k of its own, explorer on a virtual screen, the launch guard, two hosts with one userland, the gates
+- [docs/findings.md](docs/findings.md): the status, then every stage's findings on the Windows host, the registry box and explorer, wall by wall
+- [docs/linux.md](docs/linux.md): the Linux host, from cmd to explorer in a live X11 window, and how to build and run it there
+- [docs/a64.md](docs/a64.md): the 64-bit hosts (x86-64, and arm64 under qemu), pages bigger than 4 KB, and the survey for a Mac host
+- [ROADMAP.md](ROADMAP.md), [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md)
+
 ## License
 
-MIT (LICENSE). Windows 2000 is Microsoft's; bring your own copy.
+MIT for this repository's own code ([LICENSE](LICENSE)). Windows 2000 is ©
+Microsoft; none of its files, and nothing generated from them, is in this
+repository.

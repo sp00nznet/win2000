@@ -117,14 +117,14 @@ C, guest based (docs/a64.md).
 The service table is the guest ntdll's own, read from its stubs, as on
 Windows: each build of Windows 2000 brings its own numbering.
 
-## Running it (linuxbox)
+## Running it (a Linux machine)
 
 Lifted output and Windows 2000 files never go in git; they go to a scratch
 directory on the Linux box and are deleted afterwards:
 
 ```
 # from Windows (Git Bash), win2000 checkout:
-tools/linux_push.sh user@linuxbox /tmp/w2k-scratch
+tools/linux_push.sh user@linux-host /tmp/w2k-scratch
 # on the box:
 cd /tmp/w2k-scratch && sh linux_build.sh
 ./cmd-linux --root /tmp/w2k-scratch/root -- /c ver
@@ -211,7 +211,7 @@ menu bar, drop-down and dialogs are drawn the classic Windows 2000 way, so
 there is no Windows reference for them.
 
 ```
-tools/linux_push.sh user@linuxbox /tmp/w2k-scratch ../pcrecomp-w2k-linux ntwinmine
+tools/linux_push.sh user@linux-host /tmp/w2k-scratch ../pcrecomp-w2k-linux ntwinmine
 # on the box (2.5 minutes on 4 cores):
 cd /tmp/w2k-scratch && sh linux_build.sh ntwinmine && cd root
 W2K_FIXED_TICK=12345 W2K_FIXED_TIME=1000000000 ../winmine-linux --out out/int \
@@ -315,7 +315,7 @@ frame). winmine is unchanged after all of this: 0 differing pixels in
 `int` 4, 5, 8 and `dlg` 8.
 
 ```
-tools/linux_push.sh user@linuxbox /tmp/w2k-scratch ../pcrecomp-w2k-linux ntsol   # (ntcalc, ntnotepad, ntfreecell)
+tools/linux_push.sh user@linux-host /tmp/w2k-scratch ../pcrecomp-w2k-linux ntsol   # (ntcalc, ntnotepad, ntfreecell)
 # on the box:
 cd /tmp/w2k-scratch && sh linux_build.sh ntsol && cd root
 W2K_FIXED_TICK=12345 W2K_FIXED_TIME=1000000000 ../sol-linux --out out/sol --shot 8 --click 40,60@9 --shot 10
@@ -547,7 +547,7 @@ expand work\iso\I386\COMCTL32.DL_ work\lx\src\comctl32.dll
 py -3 ../pcrecomp-w2k-linux/tools/pe/rebase.py work/lx/src work/lx/reb comctl32.dll=0x20800000
 R=work/rebased-gui; PCRECOMP=../pcrecomp-w2k-linux py -3 tools/lift.py ntmspaint_lx $R/mspaint.exe \
   $R/mfc42u.dll work/lx/reb/comctl32.dll $R/ntdll.dll $R/kernel32.dll $R/msvcrt.dll $R/user32.dll $R/gdi32.dll
-tools/linux_push.sh user@linuxbox /tmp/w2k-s6 ../pcrecomp-w2k-linux ntmspaint_lx
+tools/linux_push.sh user@linux-host /tmp/w2k-s6 ../pcrecomp-w2k-linux ntmspaint_lx
 # box: sh linux_build.sh ntmspaint_lx; cd root; ../mspaint-linux --out out/mp --shot 8
 ```
 
@@ -741,7 +741,7 @@ of work/seeds plus what Linux runs find: tools/lift.py picks it for the
 expand work\iso\I386\ADVAPI32.DL_ -> work/lx/src; rebase.py work/lx/src work/lx/reb advapi32.dll=0x21F00000
 R=work/rebased-shell; PCRECOMP=../pcrecomp-w2k-linux py -3 tools/lift.py ntexplorer_lx $R/explorer.exe ... $R/mydocs.dll work/lx/reb/advapi32.dll
 reg export HKCU\Software\pcrecomp\w2k\explorer box.reg; py -3 tools/regbox_lx.py box.reg work/lx/explorer.box
-tools/linux_push.sh user@linuxbox /tmp/w2k-ex ../pcrecomp-w2k-linux ntexplorer_lx
+tools/linux_push.sh user@linux-host /tmp/w2k-ex ../pcrecomp-w2k-linux ntexplorer_lx
 # box: sh linux_build.sh ntexplorer_lx; cd root; cp ../explorer.box out/ex.box
 #      W2K_FIXED_TICK=1000 ../explorer-linux --regbox out/ex.box --screen 800x600 --out out/ex --shot 10
 ```
@@ -836,7 +836,7 @@ launch path starts ./winmine-linux, never a file). `root/sys` stays the GUI
 set a launched `NAME-linux` child maps.
 
 ```
-tools/linux_push.sh user@linuxbox /tmp/w2k-ex ../pcrecomp-w2k-linux ntexplorer_lx
+tools/linux_push.sh user@linux-host /tmp/w2k-ex ../pcrecomp-w2k-linux ntexplorer_lx
 # box: J=3 sh linux_build.sh ntexplorer_lx; cd root; cp ../explorer.box out/ex.box
 #      W2K_FIXED_TICK=1000 ../explorer-linux --sys ../sys-ex --regbox out/ex.box --screen 800x600 --out out/ex --shot 30
 ```
@@ -1329,7 +1329,7 @@ the desktop heap copy grows to 1024 bytes only for a long text.
 **The caret after the Run dialog.** The Run dialog is hidden, not destroyed, while its message box
 is up, and the caret overlay did not check visibility: it now draws only on a visible window.
 
-**B4 (the box).** pid 678866 was this project's: `bash -c while pgrep -u netlab -f "linux_build.sh
+**B4 (the box).** pid 678866 was this project's: `bash -c while pgrep -u <user> -f "linux_build.sh
 ntexplorer_lx" ...; tail /tmp/w2k-ex/build_ex.log` (an earlier session's build watcher). It never
 ended because its own command line matched the pgrep pattern. Stopped (SIGTERM); nothing else.
 

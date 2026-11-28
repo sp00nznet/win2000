@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Changed
+- README in the house order (Getting Started with the installer, Status,
+  Screenshots, Documentation, License); ROADMAP.md and CONTRIBUTING.md added;
+  lab host and account names replaced by placeholders in docs/linux.md and
+  docs/a64.md.
+
 ## [0.1.0] - 2026-11-20
 
 ### Done
