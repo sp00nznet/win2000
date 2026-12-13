@@ -29,6 +29,11 @@ def windows_of(pid, desk):
 
 
 def grab(h):
+    # PrintWindow on this hidden desktop can read the physical screen (the user's
+    # own windows): shots only where HIDDENRUN_SHOTS=1 says no user is on it (test box/VM).
+    if os.environ.get('HIDDENRUN_SHOTS') != '1':
+        print('[shot] refused: hidden-desktop PrintWindow can leak the real screen; set HIDDENRUN_SHOTS=1 on a test box')
+        return None, W.RECT()
     r = W.RECT(); u32.GetWindowRect(h, ctypes.byref(r))
     w, hh = r.right - r.left, r.bottom - r.top
     if w <= 0 or hh <= 0:
